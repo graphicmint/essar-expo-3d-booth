@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Essar Expo 18m × 18m Double-Decker Booth — 3D Walkthrough</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel-bg: rgba(18, 21, 28, 0.82);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --text: #eef1f6;
+      --text-muted: #9aa3b2;
+      --accent: #f06529;
+      --accent-hover: #ff7a40;
+      --btn-bg: rgba(255, 255, 255, 0.07);
+      --btn-hover: rgba(255, 255, 255, 0.15);
+      --btn-active: rgba(240, 101, 41, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Loading Overlay */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: radial-gradient(circle at center, #1b202b 0%, #0d1016 100%);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #loading-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+
+    .loader-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 260px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f06529, #ff9d42);
+      transition: width 0.15s ease-out;
+    }
+
+    /* Floating Control Panel */
+    #control-panel {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      width: 248px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      transition: width 0.2s ease;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    #control-panel.collapsed .panel-header {
+      border-bottom: none;
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .panel-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .collapse-btn {
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 7px;
+      background: var(--btn-bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease, transform 0.2s ease;
+    }
+
+    .collapse-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    #control-panel.collapsed .collapse-btn {
+      transform: rotate(-90deg);
+    }
+
+    .panel-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    #control-panel.collapsed .panel-body {
+      display: none;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .view-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: var(--btn-bg);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: var(--btn-hover);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn.active {
+      background: var(--btn-active);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-reset {
+      grid-column: span 2;
+    }
+
+    .btn-mezzanine {
+      width: 100%;
+      padding: 9px 12px;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+
+    .btn-mezzanine.mezzanine-hidden {
+      background: rgba(240, 101, 41, 0.22);
+      border-color: var(--accent);
+      color: #ffd9c7;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+      flex-shrink: 0;
+    }
+
+    .btn-mezzanine.mezzanine-hidden .status-dot {
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(240, 101, 41, 0.8);
+    }
+
+    .mezzanine-meta {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .btn-tour {
+      width: 100%;
+      padding: 9px 12px;
+      justify-content: space-between;
+      font-weight: 600;
+      background: rgba(240, 101, 41, 0.2);
+      border-color: rgba(240, 101, 41, 0.65);
+      color: #fff;
+    }
+
+    .btn-tour:hover {
+      background: rgba(240, 101, 41, 0.34);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-tour.running {
+      background: rgba(220, 38, 38, 0.28);
+      border-color: rgba(248, 113, 113, 0.75);
+      color: #fee2e2;
+    }
+
+    .btn-row-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Floating 3D Callout Labels */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      overflow: hidden;
+    }
+
+    .booth-label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(14, 17, 24, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f3f6fb;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      will-change: transform;
+      transition: opacity 0.2s ease;
+    }
+
+    .booth-label::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f06529;
+      box-shadow: 0 0 8px rgba(240, 101, 41, 0.9);
+      flex-shrink: 0;
+    }
+
+    .booth-label::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      width: 1px;
+      height: 12px;
+      background: linear-gradient(to bottom, rgba(240, 101, 41, 0.85), rgba(240, 101, 41, 0));
+      transform: translateX(-50%);
+    }
+
+    /* Walkthrough Stage Caption Pill */
+    #tour-caption {
+      position: fixed;
+      left: 50%;
+      bottom: 62px;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 280px;
+      max-width: 90vw;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: rgba(15, 18, 25, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(240, 101, 41, 0.45);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    #tour-caption.visible {
+      display: flex;
+    }
+
+    #tour-stage-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: 0.2px;
+    }
+
+    .tour-progress-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    #tour-progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #f06529, #ff9d42);
+    }
+
+    /* Controls Hint Pill */
+    #controls-hint {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 14px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .hint-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 2px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+    }
+
+    #error-banner {
+      display: none;
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 120;
+      max-width: 420px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(153, 27, 27, 0.92);
+      border: 1px solid rgba(254, 202, 202, 0.3);
+      color: #fee2e2;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="labels-layer" aria-hidden="true"></div>
+
+  <div id="tour-caption" role="status" aria-live="polite">
+    <span id="tour-stage-text">Walkthrough Tour</span>
+    <div class="tour-progress-track">
+      <div id="tour-progress-bar"></div>
+    </div>
+  </div>
+
+  <div id="loading-overlay">
+    <div class="loader-title">Loading Essar Expo 3D Booth…</div>
+    <div class="progress-track">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <div class="loader-sub" id="loader-status">Fetching 18m × 18m × 5m model</div>
+  </div>
+
+  <div id="error-banner"></div>
+
+  <aside id="control-panel" aria-label="Booth Viewer Controls">
+    <div class="panel-header" id="panel-header" title="Toggle panel">
+      <div class="panel-title-wrap">
+        <span class="panel-title">Essar Expo Booth</span>
+        <span class="panel-subtitle">18m × 18m × 5m Double-Decker</span>
+      </div>
+      <button class="collapse-btn" id="collapse-btn" type="button" aria-label="Collapse panel">▾</button>
+    </div>
+
+    <div class="panel-body">
+      <div>
+        <div class="section-label">Camera Views</div>
+        <div class="view-grid">
+          <button class="btn" type="button" data-view="front">Front</button>
+          <button class="btn" type="button" data-view="top">Top</button>
+          <button class="btn" type="button" data-view="left">Left</button>
+          <button class="btn" type="button" data-view="right">Right</button>
+          <button class="btn btn-reset active" type="button" data-view="reset">Reset (3/4 View)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Guided Walkthrough</div>
+        <button class="btn btn-tour" id="tour-toggle" type="button">
+          <span id="tour-label">Start Walkthrough</span>
+          <span aria-hidden="true">▶</span>
+        </button>
+      </div>
+
+      <div>
+        <div class="section-label">Structure &amp; Labels</div>
+        <div class="btn-row-stack">
+          <button class="btn btn-mezzanine" id="mezzanine-toggle" type="button">
+            <span id="mezzanine-label">Hide Mezzanine</span>
+            <span class="status-dot" aria-hidden="true"></span>
+          </button>
+          <button class="btn btn-mezzanine" id="labels-toggle" type="button">
+            <span id="labels-label">Hide Labels</span>
+            <span class="status-dot" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div class="mezzanine-meta">
+          <span id="mezzanine-info">Detecting upper level…</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="controls-hint">
+    <span class="hint-item"><kbd>W</kbd><kbd>S</kbd> / <kbd>↑</kbd><kbd>↓</kbd> Move</span>
+    <span class="hint-item"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Turn</span>
+    <span class="hint-item"><kbd>Drag</kbd> Orbit</span>
+    <span class="hint-item"><kbd>Right-Drag</kbd> Pan</span>
+    <span class="hint-item"><kbd>Scroll</kbd> Zoom</span>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // -------------------------------------------------------------------------
+    // Configuration
+    // -------------------------------------------------------------------------
+    const MODEL_URL = './GLB/18m%20x%2018m%20x%205m%20glb%20file.fbx';
+    const TARGET_FOOTPRINT_METERS = 18; // Real-world booth footprint: 18m x 18m
+
+    // Map external texture filenames referenced inside the FBX to actual workspace paths
+    const TEXTURE_REMAP = {
+      'gemini_generated_image_44247953298ad591.png': './Expo/Map/Gemini_Generated_Image_44247953298ad591.png',
+      'gemini_generated_image_10b140054fc99099.png': './Expo/Map/Gemini_Generated_Image_10b140054fc99099.png',
+      'gemini_generated_image_2d939c1d63b8d936.png': './Expo/Map/Gemini_Generated_Image_2d939c1d63b8d936.png',
+      'gemini_generated_image_c5d9bc105ad7cfa7.png': './Expo/Map/Gemini_Generated_Image_c5d9bc105ad7cfa7.png',
+      'images.jpeg': './Expo/Ref/images.jpeg',
+      '5e1e4985455879a34a796565807cd690.jpg': './Expo/Ref/5e1e4985455879a34a796565807cd690.jpg',
+    };
+
+    // Transparent 1x1 fallback data URL for any missing external texture references (e.g. Carpet.jpeg)
+    const FALLBACK_TEXTURE_DATA_URL =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+
+    // -------------------------------------------------------------------------
+    // Scene, Renderer, Camera
+    // -------------------------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const progressBar = document.getElementById('progress-bar');
+    const loaderStatus = document.getElementById('loader-status');
+    const loadingOverlay = document.getElementById('loading-overlay');
+    const errorBanner = document.getElementById('error-banner');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x131720);
+    scene.fog = new THREE.Fog(0x131720, 48, 125);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    // Subtle studio environment reflection
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTexture;
+    scene.environmentIntensity = 0.45;
+    pmremGenerator.dispose();
+
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      250
+    );
+    camera.position.set(22, 13, 22);
+
+    // -------------------------------------------------------------------------
+    // OrbitControls
+    // -------------------------------------------------------------------------
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.screenSpacePanning = true;
+    controls.minDistance = 1.5;
+    controls.maxDistance = 65;
+    controls.maxPolarAngle = Math.PI / 2 - 0.015; // Keep camera above floor plane
+    controls.target.set(0, 2.0, 0);
+
+    // -------------------------------------------------------------------------
+    // Lighting (illuminates both ground floor and upper mezzanine clearly)
+    // -------------------------------------------------------------------------
+    const hemiLight = new THREE.HemisphereLight(0xf4f7ff, 0x3b352e, 1.15);
+    hemiLight.position.set(0, 25, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff6ea, 1.65);
+    keyLight.position.set(18, 28, 18);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 75;
+    const shadowExtent = 16;
+    keyLight.shadow.camera.left = -shadowExtent;
+    keyLight.shadow.camera.right = shadowExtent;
+    keyLight.shadow.camera.top = shadowExtent;
+    keyLight.shadow.camera.bottom = -shadowExtent;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.03;
+    scene.add(keyLight);
+
+    // Cool fill light from the opposite side to keep shadowed ground-floor areas crisp
+    const fillLight = new THREE.DirectionalLight(0xdce8ff, 0.85);
+    fillLight.position.set(-18, 14, -14);
+    scene.add(fillLight);
+
+    // Soft interior bounce lights so the covered ground-floor lounge under the mezzanine is never dark
+    const underDeckLight1 = new THREE.PointLight(0xfff1dc, 12, 18, 1.6);
+    underDeckLight1.position.set(-2.5, 2.1, 0);
+    scene.add(underDeckLight1);
+
+    const underDeckLight2 = new THREE.PointLight(0xfff1dc, 12, 18, 1.6);
+    underDeckLight2.position.set(3.5, 2.1, 2.5);
+    scene.add(underDeckLight2);
+
+    // -------------------------------------------------------------------------
+    // Ground Plane & Subtle Reference Grid
+    // -------------------------------------------------------------------------
+    const groundGeo = new THREE.PlaneGeometry(160, 160);
+    const groundMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1f29,
+      roughness: 0.88,
+      metalness: 0.05,
+    });
+    const groundPlane = new THREE.Mesh(groundGeo, groundMat);
+    groundPlane.rotation.x = -Math.PI / 2;
+    groundPlane.position.y = -0.005;
+    groundPlane.receiveShadow = true;
+    scene.add(groundPlane);
+
+    const gridHelper = new THREE.GridHelper(44, 44, 0x333c4d, 0x232936);
+    gridHelper.position.y = -0.002;
+    scene.add(gridHelper);
+
+    // -------------------------------------------------------------------------
+    // Model State, Views, Labels, Guided Walkthrough & Mezzanine Management
+    // -------------------------------------------------------------------------
+    let boothRoot = null;
+    let boothSize = new THREE.Vector3(18, 5, 18);
+    let mezzanineMeshes = [];
+    let mezzanineHidden = false;
+    let labelsVisible = true;
+
+    // Key landmark positions populated dynamically when the booth loads
+    const landmarks = {
+      ledScreen: null,
+      diorama: null,
+      touchscreens: [],
+      stairLowSum: new THREE.Vector3(),
+      stairLowCount: 0,
+      stairHighSum: new THREE.Vector3(),
+      stairHighCount: 0,
+      stairMinY: Infinity,
+      stairMaxY: -Infinity,
+      stairBottom: null,
+      stairTop: null,
+      receptionBox: null,
+    };
+
+    const floatingLabels = [];
+    const labelsLayer = document.getElementById('labels-layer');
+    const tourCaptionEl = document.getElementById('tour-caption');
+    const tourStageTextEl = document.getElementById('tour-stage-text');
+    const tourProgressBarEl = document.getElementById('tour-progress-bar');
+
+    // Guided walkthrough tour state (piecewise human-paced segments, zero spline overshoot)
+    const walkthroughTour = {
+      active: false,
+      startTime: 0,
+      totalDuration: 0,
+      segments: [], // { startMs, endMs, stage, fromPos, toPos, fromTarget, toTarget, ease }
+    };
+
+    function stopWalkthroughTour() {
+      if (!walkthroughTour.active) return;
+      walkthroughTour.active = false;
+      tourCaptionEl.classList.remove('visible');
+      const btn = document.getElementById('tour-toggle');
+      const lbl = document.getElementById('tour-label');
+      btn.classList.remove('running');
+      lbl.textContent = 'Start Walkthrough';
+      btn.lastElementChild.textContent = '▶';
+    }
+
+    function buildWalkthroughSegments() {
+      const EYE_H = 1.65; // Human eye height above floor / stair tread
+
+      // Use dynamically measured landmark boxes with calibrated fallbacks
+      const recCenter = landmarks.receptionBox
+        ? landmarks.receptionBox.getCenter(new THREE.Vector3())
+        : new THREE.Vector3(6.6, 0.9, 6.8);
+
+      // Pick the center touchscreen kiosk (closest to (3.6, 1.3, 3.8))
+      let mainTouch = new THREE.Vector3(3.6, 1.35, 3.8);
+      if (landmarks.touchscreens.length > 0) {
+        const ref = new THREE.Vector3(3.6, 1.35, 3.8);
+        const sorted = [...landmarks.touchscreens].sort(
+          (a, b) => a.distanceToSquared(ref) - b.distanceToSquared(ref)
+        );
+        mainTouch = sorted[0].clone();
+      }
+
+      const mini = landmarks.diorama
+        ? landmarks.diorama.clone()
+        : new THREE.Vector3(4.4, 1.25, 1.2);
+
+      const led = landmarks.ledScreen
+        ? landmarks.ledScreen.clone()
+        : new THREE.Vector3(7.4, 2.5, -3.5);
+
+      // Exact staircase bottom & top step centers measured from actual stair vertices
+      const stairBottom = landmarks.stairBottom
+        ? landmarks.stairBottom.clone()
+        : new THREE.Vector3(-6.8, 0.0, 7.2);
+      const stairTop = landmarks.stairTop
+        ? landmarks.stairTop.clone()
+        : new THREE.Vector3(-6.8, 2.22, 2.0);
+
+      // Unit direction going UP the stairs (horizontal)
+      const stairDir = new THREE.Vector3(
+        stairTop.x - stairBottom.x,
+        0,
+        stairTop.z - stairBottom.z
+      ).normalize();
+      const stairApproach = stairBottom.clone().addScaledVector(stairDir, -1.2);
+      const stairMid = stairBottom.clone().lerp(stairTop, 0.5);
+      const stairLanding = stairTop.clone().addScaledVector(stairDir, 1.0);
+      const mezzEyeY = stairTop.y + EYE_H;
+
+      console.log(
+        `[Booth Viewer] Walkthrough stairs bottom=(${stairBottom.x.toFixed(2)}, ${stairBottom.y.toFixed(2)}, ${stairBottom.z.toFixed(2)}) -> top=(${stairTop.x.toFixed(2)}, ${stairTop.y.toFixed(2)}, ${stairTop.z.toFixed(2)})`
+      );
+
+      // Waypoints strictly inside open walkways (avoiding tables, chairs, sofas, reception & walls)
+      const stops = [
+        // 1. Left-front perspective outside the booth
+        {
+          stage: '1 / 9 — Left-Front Perspective',
+          pos: new THREE.Vector3(-4.2, 3.4, 14.5),
+          target: new THREE.Vector3(1.5, 1.8, 1.5),
+          dur: 0,
+        },
+        // 2. Walk outside the front edge to the visitor side of Reception (never over the desk)
+        {
+          stage: '2 / 9 — Approaching Reception',
+          pos: new THREE.Vector3(4.5, EYE_H, 12.2),
+          target: new THREE.Vector3(recCenter.x, 1.1, recCenter.z),
+          dur: 3800,
+        },
+        {
+          stage: '2 / 9 — At Reception Desk',
+          pos: new THREE.Vector3(8.8, EYE_H, 9.6),
+          target: new THREE.Vector3(recCenter.x, 1.05, recCenter.z),
+          dur: 2800,
+        },
+        // 3. Enter through the wide empty white floor aisle on the right of Reception -> Touchscreen
+        {
+          stage: '3 / 9 — Entering Booth Toward Touchscreen',
+          pos: new THREE.Vector3(8.6, EYE_H, 5.8),
+          target: new THREE.Vector3(mainTouch.x, mainTouch.y, mainTouch.z),
+          dur: 2800,
+        },
+        {
+          stage: '3 / 9 — Interactive Touchscreen',
+          pos: new THREE.Vector3(mainTouch.x + 1.6, EYE_H, mainTouch.z + 1.2),
+          target: new THREE.Vector3(mainTouch.x, mainTouch.y - 0.1, mainTouch.z),
+          dur: 2600,
+        },
+        // 4. Step along open white floor to the central Miniature / Diorama showcase
+        {
+          stage: '4 / 9 — Miniature / Diorama Showcase',
+          pos: new THREE.Vector3(mini.x + 1.9, EYE_H + 0.1, mini.z + 1.6),
+          target: new THREE.Vector3(mini.x, mini.y, mini.z),
+          dur: 2600,
+        },
+        {
+          stage: '4 / 9 — Passing Around the Miniature',
+          pos: new THREE.Vector3(mini.x + 1.6, EYE_H, mini.z - 1.3),
+          target: new THREE.Vector3(mini.x, mini.y, mini.z),
+          dur: 2200,
+        },
+        // 5. Walk under the mezzanine & go AROUND the right side of the wooden partition
+        {
+          stage: '5 / 9 — Walking Under Mezzanine Floor',
+          pos: new THREE.Vector3(3.3, EYE_H, -0.9),
+          target: new THREE.Vector3(0.5, 1.4, -2.5),
+          dur: 2800,
+        },
+        {
+          stage: '5 / 9 — Going Around Wooden Partition',
+          pos: new THREE.Vector3(2.8, EYE_H, -2.7),
+          target: new THREE.Vector3(-1.8, 1.35, -3.2),
+          dur: 2600,
+        },
+        // 6. Now BEHIND the wooden partition: look directly into the glass-walled Conference Rooms
+        {
+          stage: '6 / 9 — Conference Room 2',
+          pos: new THREE.Vector3(0.6, EYE_H, -3.0),
+          target: new THREE.Vector3(-1.8, 1.25, -4.5),
+          dur: 2600,
+        },
+        {
+          stage: '6 / 9 — Conference Room 1',
+          pos: new THREE.Vector3(-1.6, EYE_H, -2.4),
+          target: new THREE.Vector3(-4.2, 1.25, -2.0),
+          dur: 2600,
+        },
+        // 7. Come cleanly back around the left side of the partition toward the foot of the stairs
+        {
+          stage: '7 / 9 — Exiting Around Partition',
+          pos: new THREE.Vector3(-3.5, EYE_H, -0.2),
+          target: new THREE.Vector3(stairApproach.x, 1.6, stairApproach.z),
+          dur: 2600,
+        },
+        {
+          stage: '7 / 9 — Walking Along Open Aisle to Stairs',
+          pos: new THREE.Vector3(-3.6, EYE_H, 4.8),
+          target: new THREE.Vector3(stairBottom.x, 1.6, stairBottom.z),
+          dur: 3000,
+        },
+        {
+          stage: '8 / 9 — Stepping Onto Foot of Staircase',
+          pos: new THREE.Vector3(stairApproach.x, stairBottom.y + EYE_H, stairApproach.z),
+          target: new THREE.Vector3(stairTop.x, stairTop.y + 1.1, stairTop.z),
+          dur: 2400,
+        },
+        // 8. Climb straight up the physical wooden steps at steady human eye height
+        {
+          stage: '8 / 9 — Climbing Steps to Mezzanine Floor',
+          pos: new THREE.Vector3(stairMid.x, stairMid.y + EYE_H, stairMid.z),
+          target: new THREE.Vector3(stairLanding.x, mezzEyeY - 0.1, stairLanding.z),
+          dur: 3200,
+        },
+        {
+          stage: '8 / 9 — Reaching Mezzanine Landing',
+          pos: new THREE.Vector3(stairLanding.x, mezzEyeY, stairLanding.z),
+          target: new THREE.Vector3(-2.5, mezzEyeY - 0.3, -2.5),
+          dur: 2800,
+        },
+        // 9. Step onto the open mezzanine walkway & pan smoothly around the upper deck
+        {
+          stage: '9 / 9 — Mezzanine Lounge Overview',
+          pos: new THREE.Vector3(-3.0, mezzEyeY, -1.6),
+          target: new THREE.Vector3(-4.2, mezzEyeY - 0.4, -4.8),
+          dur: 2600,
+        },
+        {
+          stage: '9 / 9 — Panning Across Mezzanine Deck',
+          pos: new THREE.Vector3(-1.0, mezzEyeY, -2.1),
+          target: new THREE.Vector3(3.2, mezzEyeY - 0.4, -4.6),
+          dur: 3200,
+        },
+        {
+          stage: '9 / 9 — Overlooking Huge LED Wall',
+          pos: new THREE.Vector3(-0.4, mezzEyeY, -2.1),
+          target: new THREE.Vector3(led.x, led.y, led.z),
+          dur: 3000,
+        },
+        {
+          stage: '9 / 9 — Mezzanine Panorama Over Ground Floor',
+          pos: new THREE.Vector3(-0.4, mezzEyeY, -2.1),
+          target: new THREE.Vector3(3.8, 1.3, 4.8),
+          dur: 3000,
+        },
+      ];
+
+      walkthroughTour.segments = [];
+      let cursor = 0;
+      for (let i = 1; i < stops.length; i++) {
+        const prev = stops[i - 1];
+        const curr = stops[i];
+        const seg = {
+          startMs: cursor,
+          endMs: cursor + curr.dur,
+          stage: curr.stage,
+          fromPos: prev.pos,
+          toPos: curr.pos,
+          fromTarget: prev.target,
+          toTarget: curr.target,
+        };
+        walkthroughTour.segments.push(seg);
+        cursor += curr.dur;
+      }
+      walkthroughTour.totalDuration = cursor;
+    }
+
+    function startWalkthroughTour() {
+      if (!boothRoot) return;
+      cancelCameraAnim();
+      // Ensure mezzanine is visible so climbing the steps & panning works cleanly
+      if (mezzanineHidden) {
+        setMezzanineVisibility(false);
+      }
+      buildWalkthroughSegments();
+      if (walkthroughTour.segments.length === 0) return;
+
+      // Start smoothly from the first stop
+      camera.position.copy(walkthroughTour.segments[0].fromPos);
+      controls.target.copy(walkthroughTour.segments[0].fromTarget);
+      controls.update();
+
+      walkthroughTour.active = true;
+      walkthroughTour.startTime = performance.now();
+
+      tourCaptionEl.classList.add('visible');
+      const btn = document.getElementById('tour-toggle');
+      const lbl = document.getElementById('tour-label');
+      btn.classList.add('running');
+      lbl.textContent = 'Stop Walkthrough';
+      btn.lastElementChild.textContent = '■';
+    }
+
+    function createFloatingLabels() {
+      labelsLayer.innerHTML = '';
+      floatingLabels.length = 0;
+
+      const ledPos = landmarks.ledScreen
+        ? landmarks.ledScreen.clone().add(new THREE.Vector3(0, 0.6, 0))
+        : new THREE.Vector3(7.4, 3.4, -3.5);
+
+      const defs = [
+        { text: 'Reception', pos: new THREE.Vector3(6.6, 1.55, 6.8), isMezzanine: false },
+        { text: 'Touch Screen', pos: new THREE.Vector3(3.6, 1.85, 3.8), isMezzanine: false },
+        { text: 'Miniature', pos: new THREE.Vector3(4.4, 1.85, 1.2), isMezzanine: false },
+        { text: 'Huge LED Screen', pos: ledPos, isMezzanine: false },
+        { text: 'Conference Room 1', pos: new THREE.Vector3(-4.2, 0.95, -1.6), isMezzanine: false },
+        { text: 'Conference Room 2', pos: new THREE.Vector3(-1.8, 0.95, -3.6), isMezzanine: false },
+        { text: 'Ground Lounge', pos: new THREE.Vector3(0.8, 1.1, 0.8), isMezzanine: false },
+        { text: 'Mezzanine Lounge', pos: new THREE.Vector3(-2.6, 3.9, -3.6), isMezzanine: true },
+        { text: 'Mezzanine VIP Area', pos: new THREE.Vector3(2.4, 3.9, -4.8), isMezzanine: true },
+      ];
+
+      for (const def of defs) {
+        const el = document.createElement('div');
+        el.className = 'booth-label';
+        el.textContent = def.text;
+        labelsLayer.appendChild(el);
+        floatingLabels.push({ ...def, el });
+      }
+    }
+
+    const labelProjVec = new THREE.Vector3();
+    function updateFloatingLabels() {
+      if (!labelsVisible || floatingLabels.length === 0) {
+        labelsLayer.style.display = 'none';
+        return;
+      }
+      labelsLayer.style.display = 'block';
+      const halfW = window.innerWidth * 0.5;
+      const halfH = window.innerHeight * 0.5;
+
+      for (const item of floatingLabels) {
+        if (item.isMezzanine && mezzanineHidden) {
+          item.el.style.opacity = '0';
+          continue;
+        }
+        labelProjVec.copy(item.pos).project(camera);
+        if (
+          labelProjVec.z > 1 ||
+          labelProjVec.x < -1.1 ||
+          labelProjVec.x > 1.1 ||
+          labelProjVec.y < -1.1 ||
+          labelProjVec.y > 1.1
+        ) {
+          item.el.style.opacity = '0';
+          continue;
+        }
+        const x = labelProjVec.x * halfW + halfW;
+        const y = -labelProjVec.y * halfH + halfH;
+        item.el.style.opacity = '1';
+        item.el.style.transform = `translate(-50%, -100%) translate3d(${x.toFixed(1)}px, ${(y - 12).toFixed(1)}px, 0)`;
+      }
+    }
+
+    // Camera transition animation state
+    const cameraAnim = {
+      active: false,
+      startTime: 0,
+      duration: 750,
+      fromPos: new THREE.Vector3(),
+      toPos: new THREE.Vector3(),
+      fromTarget: new THREE.Vector3(),
+      toTarget: new THREE.Vector3(),
+    };
+
+    function cancelCameraAnim() {
+      cameraAnim.active = false;
+      stopWalkthroughTour();
+    }
+
+    function animateCameraTo(targetPos, lookAtTarget, duration = 750) {
+      cameraAnim.fromPos.copy(camera.position);
+      cameraAnim.toPos.copy(targetPos);
+      cameraAnim.fromTarget.copy(controls.target);
+      cameraAnim.toTarget.copy(lookAtTarget);
+      cameraAnim.startTime = performance.now();
+      cameraAnim.duration = duration;
+      cameraAnim.active = true;
+    }
+
+    function getPresetView(viewName) {
+      const maxSpan = Math.max(boothSize.x, boothSize.z, 12);
+      const midY = boothSize.y * 0.42;
+      // Widen distance automatically on narrow/portrait viewports so the 18m booth never clips
+      const aspectBoost = camera.aspect < 1.15 ? 1.15 / Math.max(camera.aspect, 0.55) : 1.0;
+      const dist = maxSpan * 1.24 * aspectBoost;
+
+      switch (viewName) {
+        case 'front':
+          return {
+            pos: new THREE.Vector3(0, midY + 3.2, dist),
+            target: new THREE.Vector3(0, midY, 0),
+          };
+        case 'left':
+          return {
+            pos: new THREE.Vector3(-dist, midY + 5.0, 0),
+            target: new THREE.Vector3(0, midY, 0),
+          };
+        case 'right':
+          return {
+            pos: new THREE.Vector3(dist, midY + 3.2, 0),
+            target: new THREE.Vector3(0, midY, 0),
+          };
+        case 'top':
+          return {
+            pos: new THREE.Vector3(0, maxSpan * 1.55 * aspectBoost, 0.01),
+            target: new THREE.Vector3(0, 0.5, 0),
+          };
+        case 'reset':
+        default:
+          return {
+            pos: new THREE.Vector3(maxSpan * 0.96 * aspectBoost, maxSpan * 0.62 * aspectBoost, maxSpan * 1.0 * aspectBoost),
+            target: new THREE.Vector3(0, midY, 0),
+          };
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Mahogany Wood & Vertical Rafters Materials (using Expo/Map Mahogany maps)
+    // -------------------------------------------------------------------------
+    const MAHOGANY_DIFFUSE_URL =
+      './Expo/Map/' + encodeURIComponent('Woods & Plastics.Finish Carpentry.Wood.Mahogany.jpg');
+    const MAHOGANY_BUMP_URL =
+      './Expo/Map/' + encodeURIComponent('Woods & Plastics.Finish Carpentry.Wood.Mahogany.bump.jpg');
+
+    function createWoodMaterialSet() {
+      const texLoader = new THREE.TextureLoader();
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+      const mahoganyMap = texLoader.load(MAHOGANY_DIFFUSE_URL, (tex) => {
+        buildRafterComposite(tex.image, mahoganyBump.image);
+      });
+      mahoganyMap.wrapS = THREE.RepeatWrapping;
+      mahoganyMap.wrapT = THREE.RepeatWrapping;
+      mahoganyMap.colorSpace = THREE.SRGBColorSpace;
+      mahoganyMap.anisotropy = maxAniso;
+
+      const mahoganyBump = texLoader.load(MAHOGANY_BUMP_URL, (tex) => {
+        buildRafterComposite(mahoganyMap.image, tex.image);
+      });
+      mahoganyBump.wrapS = THREE.RepeatWrapping;
+      mahoganyBump.wrapT = THREE.RepeatWrapping;
+      mahoganyBump.anisotropy = maxAniso;
+
+      // Smooth Mahogany wood (horizontal treads, caps, trims)
+      const woodSmoothMat = new THREE.MeshStandardMaterial({
+        name: 'Mahogany_Wood_Smooth',
+        map: mahoganyMap,
+        bumpMap: mahoganyBump,
+        bumpScale: 0.02,
+        roughness: 0.52,
+        metalness: 0.04,
+        side: THREE.DoubleSide,
+      });
+
+      // Vertical Mahogany rafters/slats (starts with Mahogany map, then composites rafter grooves)
+      const woodRafterMat = new THREE.MeshStandardMaterial({
+        name: 'Mahogany_Wood_Rafters',
+        map: mahoganyMap,
+        bumpMap: mahoganyBump,
+        bumpScale: 0.045,
+        roughness: 0.56,
+        metalness: 0.04,
+        side: THREE.DoubleSide,
+      });
+
+      function buildRafterComposite(diffuseImg, bumpImg) {
+        if (!diffuseImg || !diffuseImg.width) return;
+
+        const size = 1024;
+        const slatCount = 10; // ~10 vertical rafters per meter (~10cm pitch)
+        const slatW = size / slatCount;
+        const grooveW = Math.max(6, Math.round(slatW * 0.16));
+
+        // Diffuse composite: actual Mahogany texture + vertical rafter grooves & subtle plank variation
+        const diffCanvas = document.createElement('canvas');
+        diffCanvas.width = size;
+        diffCanvas.height = size;
+        const dCtx = diffCanvas.getContext('2d');
+        dCtx.drawImage(diffuseImg, 0, 0, size, size);
+
+        // Bump composite: actual Mahogany bump map + deep recessed rafter grooves
+        const bumpCanvas = document.createElement('canvas');
+        bumpCanvas.width = size;
+        bumpCanvas.height = size;
+        const bCtx = bumpCanvas.getContext('2d');
+        if (bumpImg && bumpImg.width) {
+          bCtx.drawImage(bumpImg, 0, 0, size, size);
+        } else {
+          bCtx.fillStyle = '#d8d8d8';
+          bCtx.fillRect(0, 0, size, size);
+        }
+
+        for (let i = 0; i < slatCount; i++) {
+          const x0 = Math.round(i * slatW);
+          // Subtle natural plank-to-plank tone shift
+          const shift = ((i * 29) % 5) - 2;
+          if (shift > 0) {
+            dCtx.fillStyle = `rgba(255, 220, 185, ${shift * 0.035})`;
+            dCtx.fillRect(x0, 0, slatW - grooveW, size);
+          } else if (shift < 0) {
+            dCtx.fillStyle = `rgba(45, 18, 6, ${Math.abs(shift) * 0.045})`;
+            dCtx.fillRect(x0, 0, slatW - grooveW, size);
+          }
+
+          // Subtle edge bevel highlight on each rafter
+          dCtx.fillStyle = 'rgba(255, 232, 204, 0.14)';
+          dCtx.fillRect(x0 + 1, 0, 3, size);
+
+          // Recessed shadow groove between rafters
+          const grooveX = x0 + slatW - grooveW;
+          const gGrad = dCtx.createLinearGradient(grooveX, 0, grooveX + grooveW, 0);
+          gGrad.addColorStop(0.0, 'rgba(32, 14, 5, 0.68)');
+          gGrad.addColorStop(0.45, 'rgba(16, 7, 3, 0.90)');
+          gGrad.addColorStop(1.0, 'rgba(38, 16, 6, 0.62)');
+          dCtx.fillStyle = gGrad;
+          dCtx.fillRect(grooveX, 0, grooveW, size);
+
+          // Deep groove in bump map
+          bCtx.fillStyle = '#121212';
+          bCtx.fillRect(grooveX, 0, grooveW, size);
+          bCtx.fillStyle = '#ffffff';
+          bCtx.fillRect(x0 + 1, 0, 3, size);
+        }
+
+        const rafterMap = new THREE.CanvasTexture(diffCanvas);
+        rafterMap.wrapS = THREE.RepeatWrapping;
+        rafterMap.wrapT = THREE.RepeatWrapping;
+        rafterMap.colorSpace = THREE.SRGBColorSpace;
+        rafterMap.anisotropy = maxAniso;
+
+        const rafterBump = new THREE.CanvasTexture(bumpCanvas);
+        rafterBump.wrapS = THREE.RepeatWrapping;
+        rafterBump.wrapT = THREE.RepeatWrapping;
+        rafterBump.anisotropy = maxAniso;
+
+        woodRafterMat.map = rafterMap;
+        woodRafterMat.bumpMap = rafterBump;
+        woodRafterMat.needsUpdate = true;
+      }
+
+      return { woodRafterMat, woodSmoothMat };
+    }
+
+    // -------------------------------------------------------------------------
+    // Physically-Based Refractive Glass (Railing, Diorama & Partition Glass)
+    // -------------------------------------------------------------------------
+    const realGlassMat = new THREE.MeshPhysicalMaterial({
+      name: 'Architectural_Real_Glass',
+      color: new THREE.Color(0xeaf7ff),
+      transmission: 0.92,
+      opacity: 1.0,
+      transparent: true,
+      ior: 1.52,
+      thickness: 0.14,
+      roughness: 0.035,
+      metalness: 0.0,
+      reflectivity: 0.98,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      envMapIntensity: 2.2,
+      attenuationColor: new THREE.Color(0xc4ece6),
+      attenuationDistance: 1.35,
+      side: THREE.DoubleSide,
+    });
+
+    const glassEdgeMat = new THREE.LineBasicMaterial({
+      color: 0xdff8ff,
+      transparent: true,
+      opacity: 0.34,
+    });
+
+    function upgradeRealGlass(root) {
+      let glassCount = 0;
+      root.traverse((child) => {
+        if (!child.isMesh || child.userData.replacedByFractal) return;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        let hadGlass = false;
+
+        const updated = mats.map((mat) => {
+          if (!mat) return mat;
+          const name = (mat.name || '').toLowerCase();
+          const isNamedGlass = name.includes('glass') && !name.includes('black');
+          const isTransparentPanel = mat.transparent && mat.opacity < 0.96 && !mat.map;
+          if (isNamedGlass || isTransparentPanel) {
+            hadGlass = true;
+            return realGlassMat;
+          }
+          return mat;
+        });
+
+        if (hadGlass) {
+          child.material = Array.isArray(child.material) ? updated : updated[0];
+          // Transmissive glass lets light pass through instead of casting a solid opaque shadow
+          child.castShadow = false;
+          child.renderOrder = 2;
+
+          // Subtle tempered-glass beveled edge catchlight (attached to child so mezzanine toggle hides it too)
+          if (child.geometry && !child.userData.hasGlassEdges) {
+            const edgesGeo = new THREE.EdgesGeometry(child.geometry, 28);
+            const edgesLine = new THREE.LineSegments(edgesGeo, glassEdgeMat);
+            edgesLine.raycast = () => {};
+            child.add(edgesLine);
+            child.userData.hasGlassEdges = true;
+          }
+
+          // Detect the central ground-floor miniature / diorama glass showcase
+          const gBox = new THREE.Box3().setFromObject(child);
+          const gSize = new THREE.Vector3();
+          const gCenter = new THREE.Vector3();
+          gBox.getSize(gSize);
+          gBox.getCenter(gCenter);
+          if (
+            gBox.min.y >= 0.3 &&
+            gBox.max.y <= 2.2 &&
+            gSize.x >= 0.9 &&
+            gSize.z >= 0.9 &&
+            gSize.x <= 4.0 &&
+            gSize.z <= 4.0 &&
+            gCenter.x > 0 &&
+            gCenter.z > -1.5
+          ) {
+            landmarks.diorama = gCenter.clone();
+          }
+
+          glassCount++;
+        }
+      });
+      console.log(`[Booth Viewer] Upgraded ${glassCount} glass meshes to refractive MeshPhysicalMaterial.`);
+    }
+
+    // -------------------------------------------------------------------------
+    // Live Animated Canvas Map for Touchscreen Kiosks & Display Screens
+    // -------------------------------------------------------------------------
+    let updateAnimatedTouchScreen = () => {};
+
+    function createAnimatedTouchScreenMaterial() {
+      const w = 512;
+      const h = 320;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const slideImgs = [
+        './Expo/Map/Gemini_Generated_Image_2d939c1d63b8d936.png',
+        './Expo/Map/' + encodeURIComponent('Essar Expo Ground Layout - 18m x 18m.png'),
+        './Expo/Map/' + encodeURIComponent('Essar Expo Mezzanine Area- 18m x 18m.png'),
+      ].map((src) => {
+        const img = new Image();
+        img.src = src;
+        return img;
+      });
+
+      const slideLabels = [
+        'ESSAR EXPO  •  INTERACTIVE TOUCH DISPLAY',
+        'GROUND FLOOR MAP  •  18m × 18m LAYOUT',
+        'MEZZANINE DECK MAP  •  VIP LOUNGE & TERRACE',
+      ];
+
+      const animTex = new THREE.CanvasTexture(canvas);
+      animTex.colorSpace = THREE.SRGBColorSpace;
+      animTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+      const animMat = new THREE.MeshStandardMaterial({
+        name: 'Animated_TouchScreen_Map',
+        map: animTex,
+        emissiveMap: animTex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: 0.9,
+        roughness: 0.14,
+        metalness: 0.08,
+        side: THREE.DoubleSide,
+      });
+
+      let lastDraw = 0;
+      updateAnimatedTouchScreen = (nowMs) => {
+        // Update at ~30 FPS for crisp animation with minimal CPU overhead
+        if (nowMs - lastDraw < 33) return;
+        lastDraw = nowMs;
+
+        const t = nowMs * 0.001;
+        const slideDuration = 4.5;
+        const totalSlides = slideImgs.length;
+        const cycle = (t / slideDuration) % totalSlides;
+        const idxA = Math.floor(cycle);
+        const idxB = (idxA + 1) % totalSlides;
+        const frac = cycle - idxA;
+        const fade = frac > 0.82 ? (frac - 0.82) / 0.18 : 0;
+
+        // Vibrant dark-warm gradient backdrop
+        const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+        bgGrad.addColorStop(0, '#1a1225');
+        bgGrad.addColorStop(0.5, '#2b1628');
+        bgGrad.addColorStop(1, '#121826');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Draw current & crossfading map/graphic slide
+        const drawSlide = (img, alpha) => {
+          if (!img.complete || !img.naturalWidth) return;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          const padTop = 34;
+          const padBot = 28;
+          const availH = h - padTop - padBot;
+          const imgAspect = img.naturalWidth / img.naturalHeight;
+          const boxAspect = w / availH;
+          let dw = w;
+          let dh = availH;
+          let dx = 0;
+          let dy = padTop;
+          if (imgAspect > boxAspect) {
+            dh = w / imgAspect;
+            dy = padTop + (availH - dh) * 0.5;
+          } else {
+            dw = availH * imgAspect;
+            dx = (w - dw) * 0.5;
+          }
+          ctx.drawImage(img, dx, dy, dw, dh);
+          ctx.restore();
+        };
+
+        drawSlide(slideImgs[idxA], 1 - fade);
+        if (fade > 0) drawSlide(slideImgs[idxB], fade);
+
+        // Animated luminous energy wave ribbon across screen
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 166, 77, 0.55)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 8) {
+          const y = h * 0.78 + Math.sin(x * 0.024 + t * 3.0) * 10 + Math.cos(x * 0.011 - t * 2.0) * 6;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Subtle animated radar scan line
+        const scanX = ((t * 110) % (w + 90)) - 45;
+        const scanGrad = ctx.createLinearGradient(scanX - 35, 0, scanX + 35, 0);
+        scanGrad.addColorStop(0, 'rgba(255, 145, 60, 0)');
+        scanGrad.addColorStop(0.5, 'rgba(255, 168, 82, 0.22)');
+        scanGrad.addColorStop(1, 'rgba(255, 145, 60, 0)');
+        ctx.fillStyle = scanGrad;
+        ctx.fillRect(scanX - 35, 34, 70, h - 62);
+
+        // Pulsing interactive map location pins
+        const pins = [
+          { x: w * 0.28, y: h * 0.54 },
+          { x: w * 0.54, y: h * 0.45 },
+          { x: w * 0.73, y: h * 0.58 },
+        ];
+        pins.forEach((p, i) => {
+          const pulse = ((t * 1.4 + i * 0.35) % 1);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4 + pulse * 16, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 130, 50, ${(1 - pulse) * 0.85})`;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ff7b33';
+          ctx.fill();
+        });
+
+        // Top HUD bar
+        ctx.fillStyle = 'rgba(12, 15, 22, 0.86)';
+        ctx.fillRect(0, 0, w, 34);
+        ctx.fillStyle = '#ff8b42';
+        ctx.fillRect(0, 32, w, 2);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 13px Segoe UI, sans-serif';
+        ctx.fillText(slideLabels[idxA], 14, 22);
+
+        // Live pulsing indicator dot
+        const dotAlpha = 0.5 + 0.5 * Math.sin(t * 5.0);
+        ctx.fillStyle = `rgba(74, 222, 128, ${dotAlpha})`;
+        ctx.beginPath();
+        ctx.arc(w - 18, 17, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bottom progress bar
+        ctx.fillStyle = 'rgba(12, 15, 22, 0.86)';
+        ctx.fillRect(0, h - 28, w, 28);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.fillRect(14, h - 15, w - 28, 4);
+        ctx.fillStyle = '#f06529';
+        ctx.fillRect(14, h - 15, (w - 28) * frac, 4);
+        ctx.restore();
+
+        animTex.needsUpdate = true;
+      };
+
+      // Draw initial frame immediately
+      updateAnimatedTouchScreen(performance.now());
+      return animMat;
+    }
+
+    // Tilt-aware planar 0..1 UVs for slanted touchscreen kiosk displays
+    function applyTiltedScreenUVs(mesh) {
+      const geom = mesh.geometry;
+      if (!geom || !geom.attributes.position) return;
+
+      const workGeom = geom.index ? geom.toNonIndexed() : geom.clone();
+      mesh.geometry = workGeom;
+
+      mesh.updateWorldMatrix(true, false);
+      const m = mesh.matrixWorld;
+      const posAttr = workGeom.attributes.position;
+      const worldPts = [];
+      const avgNormal = new THREE.Vector3();
+      const vA = new THREE.Vector3();
+      const vB = new THREE.Vector3();
+      const vC = new THREE.Vector3();
+      const cb = new THREE.Vector3();
+      const ab = new THREE.Vector3();
+
+      for (let i = 0; i < posAttr.count; i += 3) {
+        vA.fromBufferAttribute(posAttr, i).applyMatrix4(m);
+        vB.fromBufferAttribute(posAttr, i + 1).applyMatrix4(m);
+        vC.fromBufferAttribute(posAttr, i + 2).applyMatrix4(m);
+        worldPts.push(vA.clone(), vB.clone(), vC.clone());
+        cb.subVectors(vC, vB);
+        ab.subVectors(vA, vB);
+        cb.cross(ab);
+        // Prefer upward-facing / front-facing screen triangles
+        if (cb.y >= -0.2) avgNormal.add(cb);
+      }
+
+      if (avgNormal.lengthSq() < 1e-6) {
+        applyPlanarFitUVs(mesh);
+        return;
+      }
+      avgNormal.normalize();
+
+      // Build screen tangent axes: rightAxis horizontal, upAxis along the screen slope
+      const worldUp = new THREE.Vector3(0, 1, 0);
+      const rightAxis = new THREE.Vector3().crossVectors(worldUp, avgNormal);
+      if (rightAxis.lengthSq() < 1e-5) {
+        rightAxis.set(1, 0, 0);
+      } else {
+        rightAxis.normalize();
+      }
+      const upAxis = new THREE.Vector3().crossVectors(avgNormal, rightAxis).normalize();
+
+      let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+      const uVals = new Float32Array(worldPts.length);
+      const vVals = new Float32Array(worldPts.length);
+      for (let i = 0; i < worldPts.length; i++) {
+        const u = worldPts[i].dot(rightAxis);
+        const v = worldPts[i].dot(upAxis);
+        uVals[i] = u;
+        vVals[i] = v;
+        if (u < minU) minU = u;
+        if (u > maxU) maxU = u;
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+      }
+
+      const spanU = Math.max(0.001, maxU - minU);
+      const spanV = Math.max(0.001, maxV - minV);
+      const uvArray = new Float32Array(worldPts.length * 2);
+      for (let i = 0; i < worldPts.length; i++) {
+        uvArray[i * 2] = (uVals[i] - minU) / spanU;
+        uvArray[i * 2 + 1] = (vVals[i] - minV) / spanV;
+      }
+
+      workGeom.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
+      workGeom.attributes.uv.needsUpdate = true;
+    }
+
+    function applyAnimatedTouchScreens(root) {
+      const animScreenMat = createAnimatedTouchScreenMaterial();
+      let kioskCount = 0;
+      const box = new THREE.Box3();
+      const size = new THREE.Vector3();
+
+      root.traverse((child) => {
+        if (!child.isMesh || child.userData.replacedByFractal) return;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+
+        // 1. Named TV/screen materials
+        const hasScreenMtl = mats.some((m) => m && /screen_mtl/i.test(m.name || ''));
+        if (hasScreenMtl) {
+          const updated = mats.map((m) =>
+            m && /screen_mtl/i.test(m.name || '') ? animScreenMat : m
+          );
+          child.material = Array.isArray(child.material) ? updated : updated[0];
+          kioskCount++;
+          return;
+        }
+
+        // 2. Freestanding ground-floor touchscreen kiosk display panels:
+        //    dark/black untextured material sitting at kiosk screen height (~0.75m - 1.75m)
+        const hasBlackScreenMat = mats.some((m) => {
+          if (!m || !m.color || m.map) return false;
+          const lum = m.color.r * 0.299 + m.color.g * 0.587 + m.color.b * 0.114;
+          return lum < 0.08;
+        });
+        if (!hasBlackScreenMat) return;
+
+        box.setFromObject(child);
+        if (box.isEmpty()) return;
+        box.getSize(size);
+
+        const maxHoriz = Math.max(size.x, size.z);
+        const isKioskScreen =
+          box.min.y >= 0.65 &&
+          box.max.y <= 1.85 &&
+          maxHoriz >= 0.32 &&
+          maxHoriz <= 1.45 &&
+          size.y >= 0.12 &&
+          size.y <= 0.95;
+
+        if (isKioskScreen) {
+          child.material = animScreenMat;
+          applyTiltedScreenUVs(child);
+          const kCenter = new THREE.Vector3();
+          box.getCenter(kCenter);
+          landmarks.touchscreens.push(kCenter);
+          kioskCount++;
+          console.log(
+            `[Booth Viewer] Applied animated map to touchscreen ${child.name} (${size.x.toFixed(2)}×${size.y.toFixed(2)}×${size.z.toFixed(2)}m)`
+          );
+        }
+      });
+
+      console.log(`[Booth Viewer] Animated map active on ${kioskCount} touchscreen / display meshes.`);
+    }
+
+    // -------------------------------------------------------------------------
+    // Screen & Poster Maps (from Expo/Map, applied with backlit glow & 0..1 UVs)
+    // -------------------------------------------------------------------------
+    const SCREEN_POSTER_MESH_NAMES = new Set([
+      'Box047', 'Shape628', 'Box295', 'Box278', 'Box279',
+      'Box309', 'Box320', 'Box321', 'Box322',
+    ]);
+
+    function createBacklitMaterial(name, url) {
+      const texLoader = new THREE.TextureLoader();
+      const tex = texLoader.load(url);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+
+      return new THREE.MeshStandardMaterial({
+        name,
+        map: tex,
+        emissiveMap: tex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: 0.52,
+        roughness: 0.28,
+        metalness: 0.04,
+        side: THREE.DoubleSide,
+      });
+    }
+
+    // Fit planar 0..1 UVs per triangle so text ("ESSAR") ALWAYS reads left-to-right
+    // from whichever side of a 2-sided poster or LED screen the viewer stands on
+    function applyPlanarFitUVs(mesh) {
+      const geom = mesh.geometry;
+      if (!geom || !geom.attributes.position) return;
+
+      const workGeom = geom.index ? geom.toNonIndexed() : geom.clone();
+      mesh.geometry = workGeom;
+
+      mesh.updateWorldMatrix(true, false);
+      const m = mesh.matrixWorld;
+      const box = new THREE.Box3().setFromObject(mesh);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+
+      const useXAsU = size.x >= size.z;
+      const minU = useXAsU ? box.min.x : box.min.z;
+      const spanU = Math.max(0.001, useXAsU ? size.x : size.z);
+      const minV = box.min.y;
+      const spanV = Math.max(0.001, size.y);
+
+      const posAttr = workGeom.attributes.position;
+      const uvArray = new Float32Array(posAttr.count * 2);
+      const vA = new THREE.Vector3();
+      const vB = new THREE.Vector3();
+      const vC = new THREE.Vector3();
+      const cb = new THREE.Vector3();
+      const ab = new THREE.Vector3();
+
+      for (let i = 0; i < posAttr.count; i += 3) {
+        vA.fromBufferAttribute(posAttr, i).applyMatrix4(m);
+        vB.fromBufferAttribute(posAttr, i + 1).applyMatrix4(m);
+        vC.fromBufferAttribute(posAttr, i + 2).applyMatrix4(m);
+
+        cb.subVectors(vC, vB);
+        ab.subVectors(vA, vB);
+        cb.cross(ab);
+
+        // Per-triangle facing check: ensures left-to-right readability on BOTH front & back faces
+        const flipU = useXAsU ? cb.z < 0 : cb.x >= 0;
+
+        const verts = [vA, vB, vC];
+        for (let k = 0; k < 3; k++) {
+          const v = verts[k];
+          let u = ((useXAsU ? v.x : v.z) - minU) / spanU;
+          if (flipU) u = 1.0 - u;
+          const w = (v.y - minV) / spanV;
+          uvArray[(i + k) * 2] = Math.min(1, Math.max(0, u));
+          uvArray[(i + k) * 2 + 1] = Math.min(1, Math.max(0, w));
+        }
+      }
+
+      workGeom.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
+      workGeom.attributes.uv.needsUpdate = true;
+    }
+
+    function applyScreenAndPosterMaps(root) {
+      const matLandscapeLED = createBacklitMaterial(
+        'Essar_LED_Landscape',
+        './Expo/Map/Gemini_Generated_Image_2d939c1d63b8d936.png'
+      );
+      const matPortraitWaves = createBacklitMaterial(
+        'Essar_Poster_Waves',
+        './Expo/Map/Gemini_Generated_Image_c5d9bc105ad7cfa7.png'
+      );
+      const matPortraitGreen = createBacklitMaterial(
+        'Essar_Poster_GreenTech',
+        './Expo/Map/Gemini_Generated_Image_44247953298ad591.png'
+      );
+
+      let appliedCount = 0;
+      let portraitIndex = 0;
+      const box = new THREE.Box3();
+      const size = new THREE.Vector3();
+
+      root.traverse((child) => {
+        if (!child.isMesh || child.userData.replacedByFractal) return;
+        if (!SCREEN_POSTER_MESH_NAMES.has(child.name)) return;
+
+        box.setFromObject(child);
+        if (box.isEmpty()) return;
+        box.getSize(size);
+
+        // Named LED wall, upper mezzanine banner, and ground-floor backlit posters
+        const wideSide = Math.max(size.x, size.z);
+        const thinSide = Math.min(size.x, size.z);
+        // Only target flat vertical panels (avoid structural L-walls or floor slabs)
+        if (thinSide > 0.55 || wideSide < 0.5 || wideSide > 7.5 || size.y < 0.6) return;
+
+        let chosenMat;
+        const aspect = wideSide / size.y;
+        if (aspect >= 1.15 || wideSide >= 3.0) {
+          // Big LED wall or wide banner
+          chosenMat = matLandscapeLED;
+          if (wideSide >= 3.0) {
+            const lCenter = new THREE.Vector3();
+            box.getCenter(lCenter);
+            landmarks.ledScreen = lCenter;
+          }
+        } else if (aspect <= 0.85) {
+          // Tall portrait ground-floor posters: alternate Green Tech & Essar Waves
+          chosenMat = portraitIndex % 2 === 0 ? matPortraitGreen : matPortraitWaves;
+          portraitIndex++;
+        } else {
+          // Square-ish mezzanine center banner
+          chosenMat = matPortraitWaves;
+        }
+
+        child.material = chosenMat;
+        applyPlanarFitUVs(child);
+        appliedCount++;
+        console.log(
+          `[Booth Viewer] Applied ${chosenMat.name} to ${child.name} (${size.x.toFixed(2)}×${size.y.toFixed(2)}×${size.z.toFixed(2)}m)`
+        );
+      });
+
+      console.log(`[Booth Viewer] Applied Expo/Map graphics to ${appliedCount} screens & posters.`);
+    }
+
+    function isPinkOrMagentaMaterial(mat) {
+      if (!mat || !mat.color) return false;
+      const hsl = { h: 0, s: 0, l: 0 };
+      mat.color.getHSL(hsl);
+      // Catch pink, hot-pink, magenta, and lavender/purple-pink placeholder colors
+      // while leaving orange/red Essar branding (h < 0.12) and warm browns untouched
+      return hsl.h >= 0.72 && hsl.h <= 0.98 && hsl.s >= 0.16 && hsl.l >= 0.15;
+    }
+
+    // Apply clean world-space box-projected UVs so vertical rafters & wood grain
+    // stay upright and uniformly scaled (in meters) regardless of FBX UV layout
+    function applyWorldBoxUVs(mesh, metersPerTile = 1.0) {
+      const geom = mesh.geometry;
+      if (!geom || !geom.attributes.position) return;
+
+      // Ensure non-indexed or clone shared geometry before rewriting UVs
+      const workGeom = geom.index ? geom.toNonIndexed() : geom.clone();
+      mesh.geometry = workGeom;
+
+      const posAttr = workGeom.attributes.position;
+      const uvArray = new Float32Array(posAttr.count * 2);
+
+      mesh.updateWorldMatrix(true, false);
+      const m = mesh.matrixWorld;
+
+      const vA = new THREE.Vector3();
+      const vB = new THREE.Vector3();
+      const vC = new THREE.Vector3();
+      const cb = new THREE.Vector3();
+      const ab = new THREE.Vector3();
+
+      for (let i = 0; i < posAttr.count; i += 3) {
+        vA.fromBufferAttribute(posAttr, i).applyMatrix4(m);
+        vB.fromBufferAttribute(posAttr, i + 1).applyMatrix4(m);
+        vC.fromBufferAttribute(posAttr, i + 2).applyMatrix4(m);
+
+        cb.subVectors(vC, vB);
+        ab.subVectors(vA, vB);
+        cb.cross(ab).normalize();
+
+        const ax = Math.abs(cb.x);
+        const ay = Math.abs(cb.y);
+        const az = Math.abs(cb.z);
+
+        const verts = [vA, vB, vC];
+        for (let k = 0; k < 3; k++) {
+          const v = verts[k];
+          let u, w;
+          if (ay >= ax && ay >= az) {
+            // Horizontal face (top/bottom): project X, Z
+            u = v.x / metersPerTile;
+            w = v.z / metersPerTile;
+          } else if (ax >= az) {
+            // Vertical face along Z: u = Z (horizontal -> vertical rafters), w = Y (height)
+            u = v.z / metersPerTile;
+            w = v.y / metersPerTile;
+          } else {
+            // Vertical face along X: u = X (horizontal -> vertical rafters), w = Y (height)
+            u = v.x / metersPerTile;
+            w = v.y / metersPerTile;
+          }
+          uvArray[(i + k) * 2] = u;
+          uvArray[(i + k) * 2 + 1] = w;
+        }
+      }
+
+      workGeom.setAttribute('uv', new THREE.BufferAttribute(uvArray, 2));
+      workGeom.attributes.uv.needsUpdate = true;
+    }
+
+    const { woodRafterMat, woodSmoothMat } = createWoodMaterialSet();
+
+    // -------------------------------------------------------------------------
+    // Recursive Fractal Plant & Shrub Generator (4–5 Levels Deep, GPU-Instanced)
+    // -------------------------------------------------------------------------
+    const PLANT_NAME_REGEX =
+      /chamaedorea|asparagus|arenga|ficus|potted\s*plant|plant|tree|shrub|bush|foliage|fern|palm|hedge/i;
+
+    function isPlantMesh(obj) {
+      let cur = obj;
+      for (let i = 0; i < 3 && cur; i++) {
+        if (cur.name && PLANT_NAME_REGEX.test(cur.name)) return true;
+        cur = cur.parent;
+      }
+      return false;
+    }
+
+    function createSeededRandom(seed) {
+      let s = (seed >>> 0) || 1;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function replacePlantsWithFractals(root, heightThreshold) {
+      root.updateWorldMatrix(true, true);
+
+      const plantEntries = [];
+      const tmpBox = new THREE.Box3();
+      const tmpSize = new THREE.Vector3();
+      const tmpCenter = new THREE.Vector3();
+
+      root.traverse((obj) => {
+        if (!obj.isMesh) return;
+        if (!isPlantMesh(obj)) return;
+
+        tmpBox.setFromObject(obj);
+        if (tmpBox.isEmpty()) return;
+        tmpBox.getSize(tmpSize);
+        tmpBox.getCenter(tmpCenter);
+
+        // Hide original cone/blob plant mesh permanently
+        obj.visible = false;
+        obj.userData.replacedByFractal = true;
+
+        const isMezzanine = tmpBox.min.y >= heightThreshold;
+        const nameLower = (obj.name || '').toLowerCase();
+        const isTallTree =
+          /chamaedorea|ficus|potted\s*plant/i.test(nameLower) ||
+          (tmpSize.y >= 0.72 && tmpSize.y >= Math.max(tmpSize.x, tmpSize.z) * 0.9);
+
+        plantEntries.push({
+          basePos: new THREE.Vector3(tmpCenter.x, tmpBox.min.y, tmpCenter.z),
+          size: tmpSize.clone(),
+          isTallTree,
+          isMezzanine,
+          seed: plantEntries.length * 7919 + 17,
+        });
+      });
+
+      if (plantEntries.length === 0) return { groundGroup: null, mezzanineGroup: null };
+
+      // Collect transform matrices & colors for branches, leaves, and pots per floor level
+      const buckets = {
+        ground: { branches: [], branchColors: [], leaves: [], leafColors: [], pots: [] },
+        mezzanine: { branches: [], branchColors: [], leaves: [], leafColors: [], pots: [] },
+      };
+
+      const upVec = new THREE.Vector3(0, 1, 0);
+      const dummyQuat = new THREE.Quaternion();
+      const dummyScale = new THREE.Vector3();
+      const dummyPos = new THREE.Vector3();
+      const leafDir = new THREE.Vector3();
+
+      const leafPalette = [
+        new THREE.Color(0x2b6e30),
+        new THREE.Color(0x3a8238),
+        new THREE.Color(0x4d9640),
+        new THREE.Color(0x215827),
+        new THREE.Color(0x5da649),
+      ];
+      const barkPalette = [
+        new THREE.Color(0x5c3e26),
+        new THREE.Color(0x6b492d),
+        new THREE.Color(0x4c321e),
+      ];
+
+      function emitFractalBranch(bucket, start, dir, length, radius, depth, maxDepth, rng, isShrub) {
+        // Use local vectors per recursion frame so sibling branches never clobber parent endpoints/basis
+        const branchDir = dir.clone().normalize();
+        const branchEnd = start.clone().addScaledVector(branchDir, length);
+
+        // Branch segment cylinder centered between start and branchEnd
+        dummyPos.copy(start).addScaledVector(branchDir, length * 0.5);
+        dummyQuat.setFromUnitVectors(upVec, branchDir);
+        dummyScale.set(radius, length, radius);
+        const branchMat4 = new THREE.Matrix4().compose(dummyPos, dummyQuat, dummyScale);
+        bucket.branches.push(branchMat4);
+
+        const barkColor = barkPalette[Math.floor(rng() * barkPalette.length)].clone();
+        if (depth >= maxDepth - 1) {
+          barkColor.lerp(leafPalette[0], 0.45);
+        }
+        bucket.branchColors.push(barkColor);
+
+        // Emit lush leaf clusters at the outer 2 recursion levels
+        if (depth >= maxDepth - 2) {
+          const leafCount = depth === maxDepth - 1 ? (isShrub ? 5 : 4) : 2;
+          const leafSize = Math.max(0.055, Math.min(0.16, length * (isShrub ? 0.95 : 0.85)));
+          for (let l = 0; l < leafCount; l++) {
+            const t = 0.4 + 0.6 * (l / Math.max(1, leafCount - 1));
+            dummyPos.copy(start).addScaledVector(branchDir, length * t);
+
+            const angle = rng() * Math.PI * 2;
+            const tilt = 0.45 + rng() * 0.85;
+            leafDir.set(
+              Math.cos(angle) * Math.sin(tilt),
+              Math.cos(tilt),
+              Math.sin(angle) * Math.sin(tilt)
+            ).normalize();
+
+            dummyQuat.setFromUnitVectors(upVec, leafDir);
+            dummyScale.set(leafSize * 0.58, leafSize, leafSize * 0.24);
+            const leafMat4 = new THREE.Matrix4().compose(dummyPos, dummyQuat, dummyScale);
+            bucket.leaves.push(leafMat4);
+            bucket.leafColors.push(leafPalette[Math.floor(rng() * leafPalette.length)]);
+          }
+        }
+
+        if (depth >= maxDepth - 1) return;
+
+        // Orthonormal basis local to this branch frame
+        const refAxis = Math.abs(branchDir.y) < 0.9 ? upVec : new THREE.Vector3(1, 0, 0);
+        const bPerpA = new THREE.Vector3().crossVectors(branchDir, refAxis).normalize();
+        const bPerpB = new THREE.Vector3().crossVectors(branchDir, bPerpA).normalize();
+
+        // Split into 2–3 child branches at each level (4 to 5 levels deep)
+        const numChildren = depth === 0 ? 3 : depth === 1 ? (isShrub ? 3 : 2) : 2;
+        const baseAzimuth = rng() * Math.PI * 2;
+        const spreadAngle = isShrub
+          ? (0.52 + rng() * 0.26) // ~30-45 deg bushy spread
+          : (0.40 + rng() * 0.22); // ~23-36 deg natural tree crown split
+
+        for (let c = 0; c < numChildren; c++) {
+          const az = baseAzimuth + (c * Math.PI * 2) / numChildren + (rng() - 0.5) * 0.45;
+          const sinA = Math.sin(spreadAngle);
+          const cosA = Math.cos(spreadAngle);
+
+          const nextDir = branchDir
+            .clone()
+            .multiplyScalar(cosA)
+            .addScaledVector(bPerpA, Math.cos(az) * sinA)
+            .addScaledVector(bPerpB, Math.sin(az) * sinA);
+
+          nextDir.y += isShrub ? 0.08 : 0.16;
+          nextDir.normalize();
+
+          const nextLen = length * (0.68 + rng() * 0.10);
+          const nextRad = Math.max(0.004, radius * 0.66);
+
+          emitFractalBranch(
+            bucket,
+            branchEnd,
+            nextDir,
+            nextLen,
+            nextRad,
+            depth + 1,
+            maxDepth,
+            rng,
+            isShrub
+          );
+        }
+      }
+
+      for (const entry of plantEntries) {
+        const rng = createSeededRandom(entry.seed);
+        const bucket = entry.isMezzanine ? buckets.mezzanine : buckets.ground;
+        const rawH = Math.max(0.28, entry.size.y);
+        const horiz = Math.max(0.22, Math.min(1.1, Math.max(entry.size.x, entry.size.z)));
+
+        if (entry.isTallTree) {
+          // Keep potted trees at crisp architectural interior height (0.95m - 1.55m)
+          const h = Math.min(1.55, Math.max(0.95, rawH));
+          const potH = Math.min(0.42, h * 0.26);
+          const potR = Math.min(0.22, Math.max(0.12, horiz * 0.28));
+          dummyPos.set(entry.basePos.x, entry.basePos.y + potH * 0.5, entry.basePos.z);
+          dummyQuat.identity();
+          dummyScale.set(potR, potH, potR);
+          bucket.pots.push(new THREE.Matrix4().compose(dummyPos, dummyQuat, dummyScale));
+
+          // 5-level recursive fractal tree/plant (geometric sum ~2.85 * trunkLen <= h - potH)
+          const stemStart = new THREE.Vector3(
+            entry.basePos.x,
+            entry.basePos.y + potH * 0.85,
+            entry.basePos.z
+          );
+          const trunkLen = (h - potH * 0.85) * 0.34;
+          const trunkRad = Math.max(0.016, Math.min(0.034, h * 0.022));
+          const trunkDir = new THREE.Vector3((rng() - 0.5) * 0.08, 1, (rng() - 0.5) * 0.08).normalize();
+
+          emitFractalBranch(bucket, stemStart, trunkDir, trunkLen, trunkRad, 0, 5, rng, false);
+        } else {
+          // Keep shrubs compact & lush at planter/hedge height (0.30m - 0.62m)
+          const h = Math.min(0.62, Math.max(0.30, rawH * 0.75));
+          const stemCount = horiz > 0.50 ? 3 : 2;
+          const baseAz = rng() * Math.PI * 2;
+          for (let s = 0; s < stemCount; s++) {
+            const az = baseAz + (s * Math.PI * 2) / stemCount + (rng() - 0.5) * 0.4;
+            const stemStart = new THREE.Vector3(
+              entry.basePos.x + Math.cos(az) * horiz * 0.14,
+              entry.basePos.y,
+              entry.basePos.z + Math.sin(az) * horiz * 0.14
+            );
+            const stemDir = new THREE.Vector3(
+              Math.cos(az) * 0.42,
+              0.91,
+              Math.sin(az) * 0.42
+            ).normalize();
+            // 4-level recursive fractal shrub (geometric sum ~2.55 * stemLen <= h)
+            const stemLen = Math.max(0.10, h * (0.36 + rng() * 0.06));
+            const stemRad = Math.max(0.009, Math.min(0.018, h * 0.03));
+
+            emitFractalBranch(bucket, stemStart, stemDir, stemLen, stemRad, 0, 4, rng, true);
+          }
+        }
+      }
+
+      // Shared geometries & materials for GPU-instanced fractal plants
+      const branchGeo = new THREE.CylinderGeometry(0.65, 1.0, 1.0, 5, 1);
+      const branchMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.85,
+        metalness: 0.02,
+      });
+
+      // Diamond-shaped leaf blade geometry (lightweight 6-vertex quad/octahedron)
+      const leafGeo = new THREE.OctahedronGeometry(0.5, 0);
+      const leafMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.62,
+        metalness: 0.02,
+      });
+
+      const potGeo = new THREE.CylinderGeometry(1.0, 0.78, 1.0, 14);
+      const potMat = new THREE.MeshStandardMaterial({
+        color: 0x25282e,
+        roughness: 0.72,
+        metalness: 0.08,
+      });
+
+      function buildInstancedGroup(name, bucket) {
+        const group = new THREE.Group();
+        group.name = name;
+
+        if (bucket.branches.length > 0) {
+          const branchInst = new THREE.InstancedMesh(branchGeo, branchMat, bucket.branches.length);
+          branchInst.castShadow = true;
+          branchInst.receiveShadow = true;
+          for (let i = 0; i < bucket.branches.length; i++) {
+            branchInst.setMatrixAt(i, bucket.branches[i]);
+            branchInst.setColorAt(i, bucket.branchColors[i]);
+          }
+          branchInst.instanceMatrix.needsUpdate = true;
+          if (branchInst.instanceColor) branchInst.instanceColor.needsUpdate = true;
+          group.add(branchInst);
+        }
+
+        if (bucket.leaves.length > 0) {
+          const leafInst = new THREE.InstancedMesh(leafGeo, leafMat, bucket.leaves.length);
+          leafInst.castShadow = true;
+          leafInst.receiveShadow = true;
+          for (let i = 0; i < bucket.leaves.length; i++) {
+            leafInst.setMatrixAt(i, bucket.leaves[i]);
+            leafInst.setColorAt(i, bucket.leafColors[i]);
+          }
+          leafInst.instanceMatrix.needsUpdate = true;
+          if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
+          group.add(leafInst);
+        }
+
+        if (bucket.pots.length > 0) {
+          const potInst = new THREE.InstancedMesh(potGeo, potMat, bucket.pots.length);
+          potInst.castShadow = true;
+          potInst.receiveShadow = true;
+          for (let i = 0; i < bucket.pots.length; i++) {
+            potInst.setMatrixAt(i, bucket.pots[i]);
+          }
+          potInst.instanceMatrix.needsUpdate = true;
+          group.add(potInst);
+        }
+
+        return group;
+      }
+
+      const groundGroup = buildInstancedGroup('Fractal_Plants_Ground', buckets.ground);
+      const mezzanineGroup = buildInstancedGroup('Fractal_Plants_Mezzanine', buckets.mezzanine);
+
+      scene.add(groundGroup);
+      scene.add(mezzanineGroup);
+
+      console.log(
+        `[Booth Viewer] Replaced ${plantEntries.length} cone plants/shrubs with 4–5 level fractal plants ` +
+        `(${buckets.ground.branches.length + buckets.mezzanine.branches.length} branches, ` +
+        `${buckets.ground.leaves.length + buckets.mezzanine.leaves.length} leaves).`
+      );
+
+      return { groundGroup, mezzanineGroup };
+    }
+
+    // -------------------------------------------------------------------------
+    // Mezzanine Detection (Name-based + Y-height & Floor-Slab Detection)
+    // -------------------------------------------------------------------------
+    function detectMezzanineMeshes(root, mezzaninePlantGroup = null) {
+      root.updateWorldMatrix(true, true);
+
+      const allMeshes = [];
+      const keywordMatched = [];
+      const mezzanineRegex = /mezz|upper|deck|balcon|second|2nd|railing|upper_?floor|roof|canopy/i;
+
+      root.traverse((obj) => {
+        if (!obj.isMesh || obj.userData.replacedByFractal) return;
+        const box = new THREE.Box3().setFromObject(obj);
+        if (box.isEmpty()) return;
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+
+        const entry = { mesh: obj, name: obj.name || '(unnamed)', box, size, center };
+        allMeshes.push(entry);
+
+        if (mezzanineRegex.test(entry.name)) {
+          keywordMatched.push(entry);
+        }
+      });
+
+      const totalHeight = boothSize.y;
+      // Mezzanine floor slab underside sits around ~40%-42% of the booth height (~1.92m-2.02m).
+      // Include both:
+      // 1) Any mesh starting at or above 41% of total height (railings, sofas, plants, canopy, fascia)
+      // 2) Any wide horizontal deck/floor slab sitting above 32% of total height (guarantees the
+      //    mezzanine floor & underside ceiling always hide so the ground floor is fully visible).
+      const heightThreshold = totalHeight * 0.41;
+      const slabMinYThreshold = totalHeight * 0.32;
+
+      let selected = [];
+      let method = '';
+
+      if (keywordMatched.length >= 5) {
+        selected = keywordMatched;
+        method = 'mesh-name';
+      } else {
+        selected = allMeshes.filter((entry) => {
+          if (entry.box.min.y >= heightThreshold) return true;
+          const horizSpan = Math.max(entry.size.x, entry.size.z);
+          const isMezzanineFloorSlab =
+            horizSpan >= 2.2 &&
+            entry.size.y <= 1.2 &&
+            entry.box.min.y >= slabMinYThreshold;
+          return isMezzanineFloorSlab;
+        });
+        method = 'height-and-slab-detection';
+      }
+
+      const resultMeshes = selected.map((e) => e.mesh);
+      if (mezzaninePlantGroup) {
+        mezzaninePlantGroup.traverse((child) => {
+          if (child.isMesh) resultMeshes.push(child);
+        });
+      }
+
+      console.group('[Booth Viewer] Mezzanine Detection Summary');
+      console.log(`Total meshes: ${allMeshes.length}`);
+      console.log(`Booth scaled dimensions (m): X=${boothSize.x.toFixed(2)}, Y=${boothSize.y.toFixed(2)}, Z=${boothSize.z.toFixed(2)}`);
+      console.log(`Detection method: ${method} (Y threshold = ${heightThreshold.toFixed(2)}m, slab minY = ${slabMinYThreshold.toFixed(2)}m)`);
+      console.log(`Detected mezzanine meshes: ${resultMeshes.length}`);
+      console.log(
+        'Sample detected mesh names:',
+        selected.slice(0, 25).map((e) => `${e.name} [y: ${e.box.min.y.toFixed(2)}..${e.box.max.y.toFixed(2)}]`)
+      );
+      console.groupEnd();
+
+      const infoEl = document.getElementById('mezzanine-info');
+      infoEl.textContent = `${resultMeshes.length} upper-level & floor meshes`;
+
+      return resultMeshes;
+    }
+
+    function setMezzanineVisibility(hide) {
+      mezzanineHidden = hide;
+      for (const mesh of mezzanineMeshes) {
+        mesh.visible = !hide;
+      }
+
+      const btn = document.getElementById('mezzanine-toggle');
+      const label = document.getElementById('mezzanine-label');
+      btn.classList.toggle('mezzanine-hidden', hide);
+      label.textContent = hide ? 'Show Mezzanine' : 'Hide Mezzanine';
+    }
+
+    // -------------------------------------------------------------------------
+    // Load FBX Model
+    // -------------------------------------------------------------------------
+    const loadingManager = new THREE.LoadingManager();
+    loadingManager.setURLModifier((url) => {
+      if (url.startsWith('blob:') || url.startsWith('data:')) return url;
+      const decoded = decodeURIComponent(url);
+      const fileName = decoded.split(/[\\/]/).pop().toLowerCase();
+      if (TEXTURE_REMAP[fileName]) {
+        return TEXTURE_REMAP[fileName];
+      }
+      // Catch undefined or unmapped texture requests inside ./GLB/ so there are no 404s
+      if (
+        fileName === 'undefined' ||
+        fileName === '' ||
+        (/\.(png|jpe?g|tga|bmp|webp)$/i.test(fileName) && decoded.includes('/GLB/'))
+      ) {
+        return FALLBACK_TEXTURE_DATA_URL;
+      }
+      return url;
+    });
+
+    const fbxLoader = new FBXLoader(loadingManager);
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.style.display = 'block';
+      loadingOverlay.classList.add('hidden');
+    }
+
+    fbxLoader.load(
+      MODEL_URL,
+      (object) => {
+        loaderStatus.textContent = 'Preparing materials & shadows…';
+
+        // Remove/disable raw V-Ray lights exported inside the FBX so they don't blow out lighting
+        const lightsToRemove = [];
+        object.traverse((child) => {
+          if (child.isLight) {
+            lightsToRemove.push(child);
+            return;
+          }
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+
+            const materials = Array.isArray(child.material) ? child.material : [child.material];
+            for (const mat of materials) {
+              if (!mat) continue;
+              // Ensure architectural planes render cleanly from both sides
+              mat.side = THREE.DoubleSide;
+              // Fix occasionally over-dark or zero-opacity V-Ray exports
+              if (mat.transparent && mat.opacity === 0) {
+                mat.opacity = 0.25;
+              }
+              if (mat.shininess !== undefined && mat.shininess > 80) {
+                mat.shininess = 40;
+              }
+              mat.needsUpdate = true;
+            }
+          }
+        });
+        for (const light of lightsToRemove) {
+          light.parent?.remove(light);
+        }
+
+        // Compute raw bounding box, scale to real-world 18m footprint, and ground at y = 0
+        const rawBox = new THREE.Box3().setFromObject(object);
+        const rawSize = new THREE.Vector3();
+        rawBox.getSize(rawSize);
+
+        const maxHoriz = Math.max(rawSize.x, rawSize.z);
+        if (maxHoriz > 0) {
+          const scaleFactor = TARGET_FOOTPRINT_METERS / maxHoriz;
+          object.scale.multiplyScalar(scaleFactor);
+        }
+
+        // Recompute bounding box after scaling
+        object.updateMatrixWorld(true);
+        const scaledBox = new THREE.Box3().setFromObject(object);
+        const scaledCenter = new THREE.Vector3();
+        scaledBox.getCenter(scaledCenter);
+        scaledBox.getSize(boothSize);
+
+        // Center on X/Z and place bottom flush on y = 0
+        object.position.x -= scaledCenter.x;
+        object.position.z -= scaledCenter.z;
+        object.position.y -= scaledBox.min.y;
+
+        scene.add(object);
+        object.updateWorldMatrix(true, true);
+        boothRoot = object;
+
+        // Replace pink/magenta placeholder materials with warm wood grain & vertical wooden rafters
+        let replacedPinkCount = 0;
+        const meshBox = new THREE.Box3();
+        const meshSize = new THREE.Vector3();
+        object.traverse((child) => {
+          if (!child.isMesh) return;
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          let hadPink = false;
+
+          meshBox.setFromObject(child);
+          meshBox.getSize(meshSize);
+          // Flat horizontal thin meshes (like stair treads or thin strips) get smooth wood;
+          // vertical panels, columns, counters, and fascia get vertical wood rafters
+          const isFlatHorizontal = meshSize.y < 0.12 && Math.max(meshSize.x, meshSize.z) > 0.25;
+          const replacementMat = isFlatHorizontal ? woodSmoothMat : woodRafterMat;
+
+          const updatedMats = mats.map((mat) => {
+            if (isPinkOrMagentaMaterial(mat)) {
+              hadPink = true;
+              return replacementMat;
+            }
+            return mat;
+          });
+
+          if (hadPink) {
+            child.material = Array.isArray(child.material) ? updatedMats : updatedMats[0];
+            applyWorldBoxUVs(child, 1.0);
+            replacedPinkCount++;
+
+            // Measure exact staircase steps (treads/risers on left-front -X/+Z side, y in 0..2.5m)
+            const mCenter = new THREE.Vector3();
+            meshBox.getCenter(mCenter);
+            if (
+              mCenter.x < -4.2 &&
+              mCenter.z > 0.2 &&
+              meshBox.min.y < 2.2 &&
+              meshBox.max.y <= 2.6 &&
+              meshSize.y <= 2.5 &&
+              meshBox.max.y > 0.1
+            ) {
+              // Track lowest & highest step vertices directly
+              const posAttr = child.geometry?.attributes?.position;
+              if (posAttr) {
+                child.updateWorldMatrix(true, false);
+                const mw = child.matrixWorld;
+                const tv = new THREE.Vector3();
+                const step = Math.max(1, Math.floor(posAttr.count / 200));
+                for (let vi = 0; vi < posAttr.count; vi += step) {
+                  tv.fromBufferAttribute(posAttr, vi).applyMatrix4(mw);
+                  if (tv.y < landmarks.stairMinY) landmarks.stairMinY = tv.y;
+                  if (tv.y > landmarks.stairMaxY) landmarks.stairMaxY = tv.y;
+                }
+                for (let vi = 0; vi < posAttr.count; vi += step) {
+                  tv.fromBufferAttribute(posAttr, vi).applyMatrix4(mw);
+                  if (tv.y <= 0.35) {
+                    landmarks.stairLowSum.add(tv);
+                    landmarks.stairLowCount++;
+                  } else if (tv.y >= 1.85 && tv.y <= 2.5) {
+                    landmarks.stairHighSum.add(tv);
+                    landmarks.stairHighCount++;
+                  }
+                }
+              }
+            }
+            // Measure curved Reception counter on front +X/+Z corner
+            if (
+              !isFlatHorizontal &&
+              mCenter.x > 4.0 &&
+              mCenter.z > 4.5 &&
+              meshBox.min.y < 0.35 &&
+              meshBox.max.y >= 0.7 &&
+              meshBox.max.y <= 1.5
+            ) {
+              if (!landmarks.receptionBox) landmarks.receptionBox = meshBox.clone();
+              else landmarks.receptionBox.union(meshBox);
+            }
+          }
+        });
+        console.log(`[Booth Viewer] Replaced pink/magenta materials with wood/rafters on ${replacedPinkCount} meshes.`);
+
+        // Finalize vertex-measured staircase bottom & top step centers
+        if (landmarks.stairLowCount > 0 && landmarks.stairHighCount > 0) {
+          landmarks.stairBottom = landmarks.stairLowSum
+            .clone()
+            .divideScalar(landmarks.stairLowCount);
+          landmarks.stairTop = landmarks.stairHighSum
+            .clone()
+            .divideScalar(landmarks.stairHighCount);
+        }
+
+        // Apply Expo/Map graphics to LED walls, mezzanine banner, and ground-floor posters
+        applyScreenAndPosterMaps(object);
+
+        // Apply live animated maps to touchscreen kiosks & TV screens
+        applyAnimatedTouchScreens(object);
+
+        // Upgrade railing, diorama showcase, and partition glass to refractive physical glass
+        upgradeRealGlass(object);
+
+        // Replace cone plants & shrubs with recursive 4-5 level fractal plants
+        const { mezzanineGroup: mezzaninePlantGroup } = replacePlantsWithFractals(
+          object,
+          boothSize.y * 0.41
+        );
+
+        // Detect mezzanine meshes (including mezzanine floor slab & mezzanine fractal plants)
+        mezzanineMeshes = detectMezzanineMeshes(object, mezzaninePlantGroup);
+
+        // Create floating 3D labels anchored to detected booth landmarks
+        createFloatingLabels();
+
+        // Snap camera to initial Reset (3/4) view
+        const initialView = getPresetView('reset');
+        camera.position.copy(initialView.pos);
+        controls.target.copy(initialView.target);
+        controls.update();
+
+        // Hide loading screen
+        progressBar.style.width = '100%';
+        setTimeout(() => loadingOverlay.classList.add('hidden'), 200);
+      },
+      (xhr) => {
+        if (xhr.lengthComputable && xhr.total > 0) {
+          const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+          progressBar.style.width = `${pct}%`;
+          const mbLoaded = (xhr.loaded / 1048576).toFixed(1);
+          const mbTotal = (xhr.total / 1048576).toFixed(1);
+          loaderStatus.textContent = `Downloading model… ${mbLoaded} / ${mbTotal} MB (${pct}%)`;
+        } else {
+          loaderStatus.textContent = 'Parsing 3D geometry…';
+        }
+      },
+      (err) => {
+        console.error('Failed to load FBX model:', err);
+        showError(
+          'Failed to load 3D booth model. Make sure you opened this page via the local server (node serve.js → http://localhost:8080/) rather than file://.'
+        );
+      }
+    );
+
+    // -------------------------------------------------------------------------
+    // Keyboard Walkthrough Controls (W/S/A/D + Arrow Keys)
+    // -------------------------------------------------------------------------
+    const keysPressed = new Set();
+    const WALK_SPEED = 7.0; // meters per second
+    const TURN_SPEED = 1.55; // radians per second
+    const forwardVec = new THREE.Vector3();
+    const offsetVec = new THREE.Vector3();
+    const upAxis = new THREE.Vector3(0, 1, 0);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const code = e.code;
+      if (
+        code === 'KeyW' || code === 'KeyS' || code === 'KeyA' || code === 'KeyD' ||
+        code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight' ||
+        code === 'ShiftLeft' || code === 'ShiftRight'
+      ) {
+        if (code.startsWith('Arrow')) e.preventDefault();
+        keysPressed.add(code);
+        cancelCameraAnim();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keysPressed.delete(e.code);
+    });
+
+    window.addEventListener('blur', () => {
+      keysPressed.clear();
+    });
+
+    controls.addEventListener('start', cancelCameraAnim);
+
+    function updateKeyboardWalkthrough(dt) {
+      const moveForward = keysPressed.has('KeyW') || keysPressed.has('ArrowUp');
+      const moveBackward = keysPressed.has('KeyS') || keysPressed.has('ArrowDown');
+      const turnLeft = keysPressed.has('KeyA') || keysPressed.has('ArrowLeft');
+      const turnRight = keysPressed.has('KeyD') || keysPressed.has('ArrowRight');
+
+      if (!moveForward && !moveBackward && !turnLeft && !turnRight) return;
+
+      const speedBoost = keysPressed.has('ShiftLeft') || keysPressed.has('ShiftRight') ? 2.0 : 1.0;
+
+      // 1. Turning (A/D or Left/Right): rotate orbit target smoothly around camera position
+      if (turnLeft || turnRight) {
+        const yawAngle = (turnLeft ? 1 : -1) * TURN_SPEED * dt;
+        offsetVec.subVectors(controls.target, camera.position);
+        offsetVec.applyAxisAngle(upAxis, yawAngle);
+        controls.target.copy(camera.position).add(offsetVec);
+      }
+
+      // 2. Forward / Backward (W/S or Up/Down): translate both camera and target together
+      if (moveForward || moveBackward) {
+        camera.getWorldDirection(forwardVec);
+        forwardVec.y = 0; // Keep walkthrough level horizontally
+        if (forwardVec.lengthSq() < 1e-6) {
+          // If looking straight down, use camera's up vector projected onto XZ
+          forwardVec.set(0, 0, -1).applyQuaternion(camera.quaternion);
+          forwardVec.y = 0;
+        }
+        forwardVec.normalize();
+
+        const step = (moveForward ? 1 : -1) * WALK_SPEED * speedBoost * dt;
+        forwardVec.multiplyScalar(step);
+
+        camera.position.add(forwardVec);
+        controls.target.add(forwardVec);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // UI Interactions
+    // -------------------------------------------------------------------------
+    const panel = document.getElementById('control-panel');
+    document.getElementById('panel-header').addEventListener('click', () => {
+      panel.classList.toggle('collapsed');
+    });
+
+    const viewButtons = Array.from(document.querySelectorAll('[data-view]'));
+    for (const btn of viewButtons) {
+      btn.addEventListener('click', () => {
+        const viewName = btn.dataset.view;
+        const preset = getPresetView(viewName);
+        animateCameraTo(preset.pos, preset.target);
+
+        for (const b of viewButtons) {
+          b.classList.toggle('active', b === btn);
+        }
+      });
+    }
+
+    document.getElementById('mezzanine-toggle').addEventListener('click', () => {
+      setMezzanineVisibility(!mezzanineHidden);
+    });
+
+    document.getElementById('labels-toggle').addEventListener('click', () => {
+      labelsVisible = !labelsVisible;
+      const btn = document.getElementById('labels-toggle');
+      const lbl = document.getElementById('labels-label');
+      btn.classList.toggle('mezzanine-hidden', !labelsVisible);
+      lbl.textContent = labelsVisible ? 'Hide Labels' : 'Show Labels';
+    });
+
+    document.getElementById('tour-toggle').addEventListener('click', () => {
+      if (walkthroughTour.active) {
+        stopWalkthroughTour();
+      } else {
+        startWalkthroughTour();
+      }
+    });
+
+    // Expose a small debug handle on window for easy inspection
+    window.boothViewer = {
+      scene,
+      camera,
+      controls,
+      getBoothRoot: () => boothRoot,
+      getMezzanineMeshes: () => mezzanineMeshes,
+      setMezzanineVisibility,
+      startWalkthroughTour,
+      stopWalkthroughTour,
+      goToView: (name) => {
+        const preset = getPresetView(name);
+        animateCameraTo(preset.pos, preset.target);
+      },
+    };
+
+    // -------------------------------------------------------------------------
+    // Resize & Animation Loop
+    // -------------------------------------------------------------------------
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
+      if (walkthroughTour.active && walkthroughTour.segments.length > 0) {
+        const elapsed = now - walkthroughTour.startTime;
+        const total = walkthroughTour.totalDuration;
+        const clamped = Math.min(elapsed, total);
+
+        // Find active segment
+        let seg = walkthroughTour.segments[walkthroughTour.segments.length - 1];
+        for (let i = 0; i < walkthroughTour.segments.length; i++) {
+          if (clamped <= walkthroughTour.segments[i].endMs) {
+            seg = walkthroughTour.segments[i];
+            break;
+          }
+        }
+
+        const segSpan = Math.max(1, seg.endMs - seg.startMs);
+        const rawT = Math.min(1, Math.max(0, (clamped - seg.startMs) / segSpan));
+        // Smooth cosine ease-in-out on every segment for natural human starts, turns, and stops
+        const smoothT = 0.5 - 0.5 * Math.cos(rawT * Math.PI);
+
+        camera.position.lerpVectors(seg.fromPos, seg.toPos, smoothT);
+        controls.target.lerpVectors(seg.fromTarget, seg.toTarget, smoothT);
+
+        tourStageTextEl.textContent = seg.stage;
+        tourProgressBarEl.style.width = `${((clamped / total) * 100).toFixed(1)}%`;
+
+        if (elapsed >= total) {
+          stopWalkthroughTour();
+        }
+      } else if (cameraAnim.active) {
+        const elapsed = now - cameraAnim.startTime;
+        const t = Math.min(elapsed / cameraAnim.duration, 1);
+        // Smooth ease-in-out cubic
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        camera.position.lerpVectors(cameraAnim.fromPos, cameraAnim.toPos, ease);
+        controls.target.lerpVectors(cameraAnim.fromTarget, cameraAnim.toTarget, ease);
+
+        if (t >= 1) {
+          cameraAnim.active = false;
+        }
+      } else {
+        updateKeyboardWalkthrough(dt);
+      }
+
+      updateAnimatedTouchScreen(now);
+      controls.update();
+      updateFloatingLabels();
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
