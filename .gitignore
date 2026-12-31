@@ -1,0 +1,21 @@
+# Exclude large source/design files and asset libraries not needed for the web viewer
+Packages/
+OBJ/
+IES - Light Packs/
+booth-walkthrough.html
+Expo/Render/
+Expo/*.max
+Expo/*.cdr
+Expo/*.ai
+Expo/*.docx
+Expo/Ref/*
+!Expo/Ref/images.jpeg
+!Expo/Ref/5e1e4985455879a34a796565807cd690.jpg
+
+# Only include the active FBX model used by index.html
+GLB/*
+!GLB/18m x 18m x 5m glb file.fbx
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
